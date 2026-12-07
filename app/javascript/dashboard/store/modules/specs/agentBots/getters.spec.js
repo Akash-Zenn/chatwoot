@@ -12,6 +12,12 @@ describe('#getters', () => {
     expect(getters.getBot(state)(11)).toEqual(agentBotRecords[0]);
   });
 
+  it('getAgentBotIdForInbox', () => {
+    const state = { agentBotInbox: { 3: 11 } };
+    expect(getters.getAgentBotIdForInbox(state)('3')).toBe(11);
+    expect(getters.getAgentBotIdForInbox(state)(4)).toBeUndefined();
+  });
+
   it('getUIFlags', () => {
     const state = {
       uiFlags: {

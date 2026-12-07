@@ -35,6 +35,9 @@ export const getters = {
     const associatedAgentBotId = $state.agentBotInbox[Number(inboxId)];
     return getters.getBot($state)(associatedAgentBotId);
   },
+  getAgentBotIdForInbox: $state => inboxId => {
+    return $state.agentBotInbox[Number(inboxId)];
+  },
 };
 
 export const actions = {
