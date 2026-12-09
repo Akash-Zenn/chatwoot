@@ -25,6 +25,7 @@ import SidebarActionsHeader from 'dashboard/components-next/SidebarActionsHeader
 import LinearIssuesList from 'dashboard/components/widgets/conversation/linear/IssuesList.vue';
 import LinearSetupCTA from 'dashboard/components/widgets/conversation/linear/LinearSetupCTA.vue';
 import StripeCustomer from 'dashboard/components/widgets/conversation/StripeCustomer.vue';
+import ZenLeadProfile from 'dashboard/components/widgets/conversation/ZenLeadProfile.vue';
 
 const props = defineProps({
   conversationId: {
@@ -38,6 +39,7 @@ const props = defineProps({
 });
 
 const {
+  uiSettings,
   updateUISettings,
   isContactSidebarItemOpen,
   conversationSidebarItemsOrder,
@@ -101,6 +103,23 @@ const contact = computed(() => contactGetter.value(contactId.value));
 const contactAdditionalAttributes = computed(
   () => contact.value.additional_attributes || {}
 );
+const contactCustomAttributes = computed(
+  () => contact.value.custom_attributes || {}
+);
+
+// The ZenSpace agent writes ZenLead's profile of a web chat lead onto the
+// contact (zenlead_* attributes); other contacts have no ZenLead section.
+const hasZenLeadProfile = computed(() =>
+  Boolean(contactCustomAttributes.value.zenlead_match)
+);
+// Open until the agent closes it, unlike the other sections: who the lead is
+// is the first thing the sales team looks for.
+const isZenLeadOpen = computed(
+  () => uiSettings.value.is_zenlead_open !== false
+);
+const toggleZenLead = () => {
+  updateUISettings({ is_zenlead_open: !isZenLeadOpen.value });
+};
 
 const appliedContactFilter = useMapGetter('getAppliedContactFilter');
 
@@ -177,6 +196,18 @@ onMounted(() => {
               <ConversationAction
                 :conversation-id="conversationId"
                 :inbox-id="inboxId"
+              />
+            </AccordionItem>
+          </div>
+          <div v-else-if="element.name === 'zenlead' && hasZenLeadProfile">
+            <AccordionItem
+              :title="$t('CONVERSATION_SIDEBAR.ACCORDION.ZENLEAD')"
+              :is-open="isZenLeadOpen"
+              @toggle="toggleZenLead"
+            >
+              <ZenLeadProfile
+                :custom-attributes="contactCustomAttributes"
+                :contact-id="contact.id"
               />
             </AccordionItem>
           </div>

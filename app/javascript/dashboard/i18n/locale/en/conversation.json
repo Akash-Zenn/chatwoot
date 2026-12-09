@@ -525,7 +525,44 @@
       "MACROS": "Macros",
       "LINEAR_ISSUES": "Linked Linear Issues",
       "SHOPIFY_ORDERS": "Shopify Orders",
-      "SHARED_FILES": "Attachments"
+      "SHARED_FILES": "Attachments",
+      "ZENLEAD": "ZenLead"
+    },
+    "ZENLEAD": {
+      "MATCH": {
+        "MATCHED": "Sure match",
+        "LIKELY": "Likely match",
+        "UNSURE": "Unsure match",
+        "NOT_FOUND": "Not found"
+      },
+      "MATCH_WITH_CONFIDENCE": "{match} · {confidence}%",
+      "UNSURE_HINT": "ZenLead isn't sure this is the right person. Check these details before relying on them.",
+      "CUSTOMER_CHECK": {
+        "CONFIRMED": "Customer confirmed",
+        "CORRECTED": "Customer corrected",
+        "NOT_THEM": "Customer says it's not them"
+      },
+      "FIELDS": {
+        "TITLE": "Role",
+        "SENIORITY": "Seniority",
+        "COMPANY": "Company",
+        "INDUSTRY": "Industry",
+        "COMPANY_SIZE": "Company size",
+        "LOCATION": "Location",
+        "LINKEDIN": "LinkedIn",
+        "WEBSITE": "Website"
+      },
+      "EMPTY": {
+        "NOT_FOUND": "ZenLead couldn't find this person.",
+        "UNSURE": "ZenLead isn't sure who this is and found no details.",
+        "NOT_THEM": "The customer said ZenLead's profile isn't them."
+      },
+      "EDIT": "Edit",
+      "CANCEL": "Cancel",
+      "SAVE": "Save",
+      "SAVE_SUCCESS": "ZenLead details updated",
+      "SAVE_ERROR": "Couldn't update the ZenLead details. Please try again.",
+      "EDITED_BY": "Edited by {name} · {time}"
     },
     "SHARED_FILES": {
       "EMPTY": "No attachments yet",

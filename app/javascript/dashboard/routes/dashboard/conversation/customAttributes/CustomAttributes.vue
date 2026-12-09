@@ -41,10 +41,24 @@ const dragging = ref(false);
 
 const [showAllAttributes, toggleShowAllAttributes] = useToggle(false);
 
+// The conversation sidebar shows ZenLead's profile of a lead (zenlead_*
+// attributes) in its own ZenLead section, so its contact attributes leave
+// them out.
+const ZENLEAD_ATTRIBUTE_PREFIX = 'zenlead_';
+const CONVERSATION_CONTACT_PANEL = 'conversation_contact_panel';
+
 const currentChat = computed(() => getters.getSelectedChat.value);
-const attributes = computed(() =>
-  getters['attributes/getAttributesByModel'].value(props.attributeType)
-);
+const attributes = computed(() => {
+  const definitions = getters['attributes/getAttributesByModel'].value(
+    props.attributeType
+  );
+  if (props.attributeFrom !== CONVERSATION_CONTACT_PANEL) {
+    return definitions;
+  }
+  return definitions.filter(
+    definition => !definition.attribute_key.startsWith(ZENLEAD_ATTRIBUTE_PREFIX)
+  );
+});
 
 const contactIdentifier = computed(
   () =>
