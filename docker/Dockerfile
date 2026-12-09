@@ -96,8 +96,10 @@ RUN if [ "$RAILS_ENV" = "production" ]; then \
   && rm -rf spec tests node_modules tmp/cache; \
   fi
 
-# Generate .git_sha file with current commit hash
-RUN git rev-parse HEAD > /app/.git_sha
+# Generate .git_sha file with current commit hash. Builders that send the
+# context without .git (e.g. Coolify) pass the commit as SOURCE_COMMIT instead.
+ARG SOURCE_COMMIT=""
+RUN (git rev-parse HEAD 2>/dev/null || echo "${SOURCE_COMMIT:-unknown}") > /app/.git_sha
 
 # Remove unnecessary files
 RUN rm -rf /gems/ruby/3.4.0/cache/*.gem \
