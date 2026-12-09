@@ -1,0 +1,128 @@
+# ZenSpace CI/CD: check every change to `main`, then deploy it to Coolify.
+#
+# - Pull requests into main: lint + frontend tests (upstream's run_foss_spec.yml
+#   also runs the full RSpec suite on pull requests).
+# - Push to main (e.g. a merged pull request): the same checks, then a Coolify
+#   deployment of main; the run fails if the deployment fails.
+# - Manual run (Actions tab -> "Run workflow"): checks, then deploy.
+#
+# Needs the repository secret COOLIFY_TOKEN: a Coolify API token with the
+# `read` and `deploy` permissions. COOLIFY_URL and COOLIFY_APP_UUID can be
+# overridden with repository variables (Settings -> Secrets and variables).
+name: ZenSpace CI/CD
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  COOLIFY_URL: ${{ vars.COOLIFY_URL || 'https://coolify.157-180-19-204.sslip.io' }}
+  COOLIFY_APP_UUID: ${{ vars.COOLIFY_APP_UUID || 'cps8qoesl0kvuvgwoez6zqqy' }}
+
+jobs:
+  checks:
+    name: Lint and frontend tests
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+
+      - name: Run rubocop
+        run: bundle exec rubocop --parallel
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: 'pnpm'
+
+      - name: Install pnpm dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run eslint
+        run: pnpm run eslint
+
+      - name: Run frontend tests
+        run: pnpm run test
+
+  deploy:
+    name: Deploy to Coolify
+    needs: checks
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    environment:
+      name: production
+      url: https://157-180-19-204.sslip.io
+    concurrency:
+      group: coolify-production
+      cancel-in-progress: false
+    steps:
+      - name: Start the Coolify deployment
+        id: start
+        env:
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "$COOLIFY_TOKEN" ]; then
+            echo "::error::Add the COOLIFY_TOKEN repository secret (Coolify API token with read + deploy)."
+            exit 1
+          fi
+          response=$(curl -fsS -X POST "$COOLIFY_URL/api/v1/deploy" \
+            -H "Authorization: Bearer $COOLIFY_TOKEN" \
+            -H "Content-Type: application/json" \
+            -H "Accept: application/json" \
+            -d "{\"uuid\": \"$COOLIFY_APP_UUID\"}")
+          deployment=$(echo "$response" | jq -r '.deployments[0].deployment_uuid // empty')
+          if [ -z "$deployment" ]; then
+            echo "::error::Coolify did not queue a deployment: $response"
+            exit 1
+          fi
+          echo "Coolify deployment $deployment queued for $GITHUB_SHA"
+          echo "deployment=$deployment" >> "$GITHUB_OUTPUT"
+
+      - name: Wait for the deployment to finish
+        env:
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+          DEPLOYMENT: ${{ steps.start.outputs.deployment }}
+        run: |
+          set -euo pipefail
+          # A full Chatwoot image build takes about 15 minutes; allow 40.
+          for _ in $(seq 1 120); do
+            status=$(curl -fsS "$COOLIFY_URL/api/v1/deployments/$DEPLOYMENT" \
+              -H "Authorization: Bearer $COOLIFY_TOKEN" \
+              -H "Accept: application/json" | jq -r '.status')
+            case "$status" in
+              finished)
+                echo "Deployment finished."
+                exit 0
+                ;;
+              failed|cancelled*|error)
+                echo "::error::Coolify deployment $DEPLOYMENT ended with status: $status. See its logs in Coolify."
+                exit 1
+                ;;
+            esac
+            echo "Status: $status"
+            sleep 20
+          done
+          echo "::error::Coolify deployment $DEPLOYMENT did not finish within 40 minutes."
+          exit 1
+
+      - name: Check the site
+        run: |
+          set -euo pipefail
+          curl -fsS --retry 10 --retry-delay 6 --retry-all-errors https://157-180-19-204.sslip.io/health > /dev/null
+          echo "Chatwoot answers on https://157-180-19-204.sslip.io"
