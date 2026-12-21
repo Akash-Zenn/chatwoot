@@ -432,6 +432,13 @@ const menuItems = computed(() => {
           to: accountScopedRoute('conversation_unattended'),
         },
         {
+          name: 'Mail',
+          label: t('SIDEBAR.MAIL_DRAFTS'),
+          icon: 'i-lucide-mail',
+          activeOn: ['mail_drafts'],
+          to: accountScopedRoute('mail_drafts'),
+        },
+        {
           name: 'Folders',
           label: t('SIDEBAR.CUSTOM_VIEWS_FOLDER'),
           icon: 'i-lucide-folder',

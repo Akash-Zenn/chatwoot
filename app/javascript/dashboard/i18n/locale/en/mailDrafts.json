@@ -1,0 +1,58 @@
+{
+  "MAIL_DRAFTS": {
+    "TITLE": "Mail",
+    "DESCRIPTION": "Emails to customers wait here until someone on the team sends them.",
+    "TABS": {
+      "MINE": "Mine",
+      "PENDING": "Pending",
+      "ALL": "All"
+    },
+    "EMPTY": {
+      "MINE": "No emails in conversations assigned to you.",
+      "PENDING": "No emails are waiting for approval.",
+      "ALL": "No emails yet."
+    },
+    "SELECT": "Select an email to see it here.",
+    "LOAD_ERROR": "Couldn't load the emails. Please try again.",
+    "STATUS": {
+      "pending": "Pending",
+      "sending": "Sending",
+      "sent": "Sent",
+      "discarded": "Discarded",
+      "failed": "Failed"
+    },
+    "KIND": {
+      "chat": "Follow-up",
+      "estimate": "Estimate"
+    },
+    "FIELDS": {
+      "TO": "To",
+      "CUSTOMER": "Customer",
+      "INBOX": "Inbox",
+      "ASSIGNEE": "Assigned to",
+      "UNASSIGNED": "Unassigned",
+      "CREATED": "Requested",
+      "CODE": "Code",
+      "DECIDED": "{status} by {name}",
+      "DECIDED_UNKNOWN": "someone",
+      "SUBJECT": "Subject",
+      "MESSAGE": "Message",
+      "MESSAGE_HINT": "Plain text. The email adds the greeting and sign-off.",
+      "ESTIMATE": "Estimate",
+      "ESTIMATE_HINT": "The email is built from the estimate and has the PDF attached. Only the subject can be changed.",
+      "LAST_ERROR": "Last attempt failed: {error}"
+    },
+    "ACTIONS": {
+      "OPEN_CONVERSATION": "Open conversation",
+      "SAVE": "Save changes",
+      "SEND": "Send email",
+      "DISCARD": "Discard",
+      "REFRESH": "Refresh"
+    },
+    "CONFIRM_DISCARD": "Discard this email? The customer won't get it.",
+    "SAVED": "Changes saved.",
+    "SENT": "Email sent to {email}.",
+    "DISCARDED": "Email discarded.",
+    "ACTION_ERROR": "Something went wrong. Please try again."
+  }
+}

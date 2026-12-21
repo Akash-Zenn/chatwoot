@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_11_25_100456) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_21_105540) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1506,6 +1506,32 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_25_100456) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["account_id"], name: "index_macros_on_account_id"
+  end
+
+  create_table "mail_drafts", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "conversation_id", null: false
+    t.bigint "decided_by_id"
+    t.string "code", null: false
+    t.string "kind", null: false
+    t.integer "status", default: 0, null: false
+    t.string "to_email", null: false
+    t.string "subject", null: false
+    t.text "message"
+    t.string "customer_name"
+    t.string "estimate_headline"
+    t.text "rendered_html"
+    t.text "rendered_text"
+    t.string "source_key"
+    t.datetime "decided_at"
+    t.string "provider_message_id"
+    t.text "error"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "code"], name: "index_mail_drafts_on_account_id_and_code", unique: true
+    t.index ["account_id", "created_at"], name: "index_mail_drafts_on_account_id_and_created_at"
+    t.index ["account_id", "source_key"], name: "index_mail_drafts_on_account_id_and_source_key"
+    t.index ["conversation_id"], name: "index_mail_drafts_on_conversation_id"
   end
 
   create_table "mentions", force: :cascade do |t|
