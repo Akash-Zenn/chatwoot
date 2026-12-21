@@ -58,6 +58,11 @@ services:
       SMTP_ENABLE_STARTTLS_AUTO: ${SMTP_ENABLE_STARTTLS_AUTO:-true}
       SMTP_DOMAIN: ${SMTP_DOMAIN:-}
       SAFE_FETCH_ALLOW_PRIVATE_NETWORK: ${SAFE_FETCH_ALLOW_PRIVATE_NETWORK:-false}
+      # Mail page (app/services/mail_drafts): emails to customers go out through Resend.
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      MAIL_DRAFTS_FROM: ${MAIL_DRAFTS_FROM:-}
+      MAIL_DRAFTS_REPLY_TO: ${MAIL_DRAFTS_REPLY_TO:-}
+      MAIL_DRAFTS_BCC: ${MAIL_DRAFTS_BCC:-}
     healthcheck:
       # FORCE_SSL redirects plain http, so present the request as proxied https
       test: ["CMD-SHELL", "wget -q -O /dev/null --header='X-Forwarded-Proto: https' http://127.0.0.1:3000/health || exit 1"]
@@ -110,6 +115,11 @@ services:
       SMTP_ENABLE_STARTTLS_AUTO: ${SMTP_ENABLE_STARTTLS_AUTO:-true}
       SMTP_DOMAIN: ${SMTP_DOMAIN:-}
       SAFE_FETCH_ALLOW_PRIVATE_NETWORK: ${SAFE_FETCH_ALLOW_PRIVATE_NETWORK:-false}
+      # Mail page (app/services/mail_drafts): emails to customers go out through Resend.
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      MAIL_DRAFTS_FROM: ${MAIL_DRAFTS_FROM:-}
+      MAIL_DRAFTS_REPLY_TO: ${MAIL_DRAFTS_REPLY_TO:-}
+      MAIL_DRAFTS_BCC: ${MAIL_DRAFTS_BCC:-}
 
   postgres:
     image: pgvector/pgvector:pg16
