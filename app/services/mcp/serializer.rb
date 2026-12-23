@@ -83,6 +83,14 @@ class Mcp::Serializer
     )
   end
 
+  def sender_name(message)
+    sender = message.sender
+    return if sender.nil?
+    return sender.available_name if sender.respond_to?(:available_name)
+
+    sender.name
+  end
+
   private
 
   def conversation_times(conversation)
@@ -99,14 +107,6 @@ class Mcp::Serializer
     return 'private_note' if message.private?
 
     message.message_type
-  end
-
-  def sender_name(message)
-    sender = message.sender
-    return if sender.nil?
-    return sender.available_name if sender.respond_to?(:available_name)
-
-    sender.name
   end
 
   def time(value)

@@ -7,7 +7,10 @@ module Mcp::Tools
     Mcp::Tools::SearchContacts,
     Mcp::Tools::GetContact,
     Mcp::Tools::ListMailDrafts,
-    Mcp::Tools::GetMailDraft
+    Mcp::Tools::GetMailDraft,
+    Mcp::Tools::GetActivityFeed,
+    Mcp::Tools::GetSummary,
+    Mcp::Tools::GetTeamStatus
   ].freeze
 
   def self.names
