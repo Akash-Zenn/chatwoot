@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_23_051209) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_23_054724) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1534,6 +1534,24 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_23_051209) do
     t.index ["account_id", "created_at"], name: "index_mail_drafts_on_account_id_and_created_at"
     t.index ["account_id", "source_key"], name: "index_mail_drafts_on_account_id_and_source_key"
     t.index ["conversation_id"], name: "index_mail_drafts_on_conversation_id"
+  end
+
+  create_table "mcp_tokens", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "user_id", null: false
+    t.bigint "created_by_id"
+    t.string "name", null: false
+    t.string "token_digest", null: false
+    t.string "token_hint", null: false
+    t.string "tools", default: [], null: false, array: true
+    t.datetime "expires_at"
+    t.datetime "revoked_at"
+    t.datetime "last_used_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_mcp_tokens_on_account_id"
+    t.index ["token_digest"], name: "index_mcp_tokens_on_token_digest", unique: true
+    t.index ["user_id"], name: "index_mcp_tokens_on_user_id"
   end
 
   create_table "mentions", force: :cascade do |t|

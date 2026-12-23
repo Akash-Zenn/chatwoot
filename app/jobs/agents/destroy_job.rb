@@ -7,6 +7,7 @@ class Agents::DestroyJob < ApplicationJob
       remove_user_from_teams(account, user)
       remove_user_from_inboxes(account, user)
       unassign_conversations(account, user)
+      destroy_mcp_tokens(account, user)
     end
   end
 
@@ -27,6 +28,11 @@ class Agents::DestroyJob < ApplicationJob
   def destroy_notification_setting(account, user)
     setting = user.notification_settings.find_by(account_id: account.id)
     setting&.destroy!
+  end
+
+  # A token acts as its member, so it can't outlive their place in the account.
+  def destroy_mcp_tokens(account, user)
+    user.mcp_tokens.where(account: account).destroy_all
   end
 
   def unassign_conversations(account, user)

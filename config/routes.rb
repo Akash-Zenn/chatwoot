@@ -45,6 +45,9 @@ Rails.application.routes.draw do
   get '/health', to: 'health#show'
   get '/robots.txt', to: 'robots#show', format: false
   get '/api', to: 'api#index'
+  # The account's MCP server for AI assistants, with an MCP token (McpController).
+  post '/mcp', to: 'mcp#create', format: false
+  match '/mcp', to: 'mcp#not_allowed', via: [:get, :delete], format: false
   namespace :api, defaults: { format: 'json' } do
     namespace :v1 do
       # ----------------------------------
@@ -197,6 +200,9 @@ Rails.application.routes.draw do
             end
           end
           resources :dashboard_apps, only: [:index, :show, :create, :update, :destroy]
+          resources :mcp_tokens, only: [:index, :create, :destroy] do
+            get :tools, on: :collection
+          end
           resources :mail_drafts, only: [:index, :show, :update] do
             member do
               post :deliver

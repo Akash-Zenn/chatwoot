@@ -32,6 +32,18 @@ RSpec.describe Agents::DestroyJob do
       expect(user.assigned_conversations.where(account: account).length).to eq 0
     end
 
+    it 'deletes the MCP tokens that act as the user in this account only' do
+      token = create(:mcp_token, account: account, user: user)
+      other_account = create(:account)
+      create(:account_user, account: other_account, user: user)
+      other_token = create(:mcp_token, account: other_account, user: user)
+
+      described_class.perform_now(account, user)
+
+      expect(McpToken.exists?(token.id)).to be(false)
+      expect(McpToken.exists?(other_token.id)).to be(true)
+    end
+
     it 'invalidates saved filter snapshots when assigned conversations are unassigned' do
       account.enable_features!(:unread_count_for_filters)
 
