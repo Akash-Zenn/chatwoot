@@ -7,9 +7,9 @@ import { copyTextToClipboard } from 'shared/helpers/clipboard';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
 import Select from 'dashboard/components-next/select/Select.vue';
-import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import McpTokensAPI from 'dashboard/api/mcpTokens';
+import ToolPicker from './ToolPicker.vue';
 import { EXPIRY_CHOICES, expiresAtFor } from './expiry';
 
 const props = defineProps({
@@ -61,31 +61,6 @@ const canSubmit = computed(
     selectedTools.value.length &&
     expiresAt.value !== undefined
 );
-
-const toolGroups = computed(() =>
-  [
-    {
-      key: 'read',
-      label: t('MCP_TOKENS.CREATE.READ_ONLY'),
-      badgeClass: 'bg-n-slate-3 text-n-slate-11',
-      tools: props.tools.filter(tool => tool.read_only),
-    },
-    {
-      key: 'write',
-      label: t('MCP_TOKENS.CREATE.MAKES_CHANGES'),
-      badgeClass: 'bg-n-amber-3 text-n-amber-11',
-      tools: props.tools.filter(tool => !tool.read_only),
-    },
-  ].filter(group => group.tools.length)
-);
-
-const isToolSelected = toolName => selectedTools.value.includes(toolName);
-
-const toggleTool = (toolName, checked) => {
-  selectedTools.value = checked
-    ? [...selectedTools.value, toolName]
-    : selectedTools.value.filter(selected => selected !== toolName);
-};
 
 const reset = () => {
   name.value = '';
@@ -143,7 +118,7 @@ defineExpose({ open });
 <template>
   <Dialog
     ref="dialogRef"
-    width="xl"
+    width="2xl"
     overflow-y-auto
     :title="
       createdToken
@@ -228,38 +203,15 @@ defineExpose({ open });
       </div>
 
       <div class="flex flex-col gap-2">
-        <span class="text-sm font-medium text-n-slate-12">
-          {{ $t('MCP_TOKENS.CREATE.TOOLS') }}
-        </span>
-        <span class="text-xs text-n-slate-11">
-          {{ $t('MCP_TOKENS.CREATE.TOOLS_HINT') }}
-        </span>
-        <div
-          v-for="group in toolGroups"
-          :key="group.key"
-          class="flex flex-col gap-1.5"
-        >
-          <span
-            class="w-fit px-1.5 py-0.5 text-xs rounded"
-            :class="group.badgeClass"
-          >
-            {{ group.label }}
+        <div class="flex flex-col gap-0.5">
+          <span class="text-sm font-medium text-n-slate-12">
+            {{ $t('MCP_TOKENS.CREATE.TOOLS') }}
           </span>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5">
-            <label
-              v-for="tool in group.tools"
-              :key="tool.name"
-              v-tooltip.top="tool.description"
-              class="flex items-center gap-2 cursor-pointer text-sm text-n-slate-12"
-            >
-              <Checkbox
-                :model-value="isToolSelected(tool.name)"
-                @update:model-value="checked => toggleTool(tool.name, checked)"
-              />
-              {{ tool.title }}
-            </label>
-          </div>
+          <span class="text-xs text-n-slate-11">
+            {{ $t('MCP_TOKENS.CREATE.TOOLS_HINT') }}
+          </span>
         </div>
+        <ToolPicker v-model="selectedTools" :tools="tools" />
       </div>
 
       <div class="flex flex-col gap-1">

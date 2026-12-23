@@ -34,9 +34,7 @@
       "ACTS_AS": "Acts as",
       "ACTS_AS_PLACEHOLDER": "Pick a team member",
       "TOOLS": "Tools it can use",
-      "TOOLS_HINT": "Tools that make changes act in the team member's name and are off until you tick them.",
-      "READ_ONLY": "Read only",
-      "MAKES_CHANGES": "Makes changes",
+      "TOOLS_HINT": "Pick what the assistant may do. Tools that make changes act in the team member's name and start switched off.",
       "EXPIRY": "Expires",
       "EXPIRY_OPTIONS": {
         "DAYS_7": "In 7 days",
@@ -48,7 +46,21 @@
       "EXPIRY_DATE": "Expiry date",
       "NEVER_WARNING": "A token that never expires works until you revoke it.",
       "SUBMIT": "Create token",
-      "ERROR": "Could not create the token"
+      "ERROR": "Could not create the token",
+      "SELECTED_COUNT": "{selected} of {total} selected",
+      "REACHES_CUSTOMERS": "Customer sees it",
+      "GROUPS": {
+        "READ": {
+          "TITLE": "Read",
+          "BADGE": "Read only",
+          "DESCRIPTION": "See conversations, contacts, Mail page emails, activity and reports. Changes nothing."
+        },
+        "WRITE": {
+          "TITLE": "Make changes",
+          "BADGE": "Makes changes",
+          "DESCRIPTION": "Act in the team member's name. Replies and sent emails reach customers."
+        }
+      }
     },
     "CREATED": {
       "TITLE": "Copy your token",
@@ -63,6 +75,24 @@
       "CONFIRM": "Revoke",
       "SUCCESS": "Token revoked",
       "ERROR": "Could not revoke the token"
+    },
+    "TOOL_DESCRIPTIONS": {
+      "LIST_CONVERSATIONS": "Find conversations by status, assignee, inbox, label or text.",
+      "GET_CONVERSATION": "Read a conversation with its messages, private notes and activity.",
+      "SEARCH_CONTACTS": "Find contacts by name, email, phone number or identifier.",
+      "GET_CONTACT": "Read a contact's details and their conversations.",
+      "LIST_MAIL_DRAFTS": "See the emails on the Mail page and whether they were sent.",
+      "GET_MAIL_DRAFT": "Read one email from the Mail page, with its text and attachments.",
+      "GET_ACTIVITY_FEED": "See what happened recently: messages, notes, status changes and emails.",
+      "GET_SUMMARY": "Get counts and response times for a period, and who is waiting for a reply.",
+      "GET_TEAM_STATUS": "See who is online and how many open conversations each member has.",
+      "REPLY_TO_CONVERSATION": "Send replies to customers in their conversations.",
+      "ADD_PRIVATE_NOTE": "Add notes that only the team sees.",
+      "ASSIGN_CONVERSATION": "Assign conversations to team members and teams, or unassign them.",
+      "UPDATE_CONVERSATION_STATUS": "Open, resolve, snooze or mark conversations pending.",
+      "UPDATE_LABELS": "Add and remove the account's labels on conversations.",
+      "SEND_MAIL_DRAFT": "Send waiting emails from the Mail page to customers.",
+      "DISCARD_MAIL_DRAFT": "Discard waiting emails so the customer gets nothing."
     }
   }
 }

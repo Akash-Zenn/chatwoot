@@ -34,6 +34,10 @@ class Mcp::Tools::BaseTool
       !@writes
     end
 
+    def open_world?
+      @open_world || false
+    end
+
     # The entry in tools/list.
     def definition
       {
@@ -48,7 +52,7 @@ class Mcp::Tools::BaseTool
     private
 
     def annotations
-      hints = { title: title, readOnlyHint: read_only?, openWorldHint: @open_world || false }
+      hints = { title: title, readOnlyHint: read_only?, openWorldHint: open_world? }
       read_only? ? hints : hints.merge(destructiveHint: @destructive)
     end
   end

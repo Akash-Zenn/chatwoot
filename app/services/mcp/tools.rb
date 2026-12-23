@@ -31,7 +31,10 @@ module Mcp::Tools
   # What an administrator chooses from when creating a token.
   def self.catalog
     REGISTRY.map do |tool|
-      { name: tool.tool_name, title: tool.title, description: tool.description, read_only: tool.read_only? }
+      {
+        name: tool.tool_name, title: tool.title, description: tool.description,
+        read_only: tool.read_only?, reaches_customers: tool.open_world?
+      }
     end
   end
 end
