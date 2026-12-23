@@ -40,6 +40,58 @@ RSpec.describe 'MailDraftsController', type: :request do
       expect(visible_draft.reload).to have_attributes(subject: 'New subject', message: 'New text', status: 'pending')
     end
 
+    it 'changes the recipients, dropping repeats and copies of the To address' do
+      patch "/api/v1/accounts/#{account.id}/mail_drafts/#{visible_draft.id}",
+            params: { to_email: ' sam@acme.test ', cc_emails: ['ops@acme.test', 'OPS@acme.test', 'sam@acme.test'], bcc_emails: ['boss@zen.test'] },
+            headers: agent.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:success)
+      expect(visible_draft.reload).to have_attributes(to_email: 'sam@acme.test', cc_emails: ['ops@acme.test'], bcc_emails: ['boss@zen.test'])
+      expect(response.parsed_body['payload']).to include('cc_emails' => ['ops@acme.test'], 'bcc_emails' => ['boss@zen.test'])
+    end
+
+    it 'clears the copies with empty lists' do
+      visible_draft.update!(cc_emails: ['ops@acme.test'], bcc_emails: ['boss@zen.test'])
+
+      patch "/api/v1/accounts/#{account.id}/mail_drafts/#{visible_draft.id}",
+            params: { cc_emails: [], bcc_emails: [] }, headers: agent.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:success)
+      expect(visible_draft.reload).to have_attributes(cc_emails: [], bcc_emails: [])
+    end
+
+    it 'refuses an invalid address' do
+      patch "/api/v1/accounts/#{account.id}/mail_drafts/#{visible_draft.id}",
+            params: { cc_emails: ['not-an-email'] }, headers: agent.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(visible_draft.reload.cc_emails).to eq([])
+    end
+
+    it 'attaches uploaded files and removes them again' do
+      blob = ActiveStorage::Blob.create_and_upload!(io: StringIO.new('floor plan'), filename: 'plan.pdf', content_type: 'application/pdf')
+
+      patch "/api/v1/accounts/#{account.id}/mail_drafts/#{visible_draft.id}",
+            params: { files: [blob.signed_id] }, headers: agent.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:success)
+      expect(visible_draft.reload.files.map { |file| file.filename.to_s }).to eq(['plan.pdf'])
+      expect(response.parsed_body['payload']['files'].first).to include('filename' => 'plan.pdf', 'signed_id' => blob.signed_id)
+
+      patch "/api/v1/accounts/#{account.id}/mail_drafts/#{visible_draft.id}",
+            params: { files: [] }, headers: agent.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:success)
+      expect(visible_draft.reload.files).to be_empty
+    end
+
+    it 'refuses a file id that is not an upload' do
+      patch "/api/v1/accounts/#{account.id}/mail_drafts/#{visible_draft.id}",
+            params: { files: ['forged'] }, headers: agent.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:unprocessable_entity)
+    end
+
     it 'refuses a draft in a conversation the user cannot see' do
       patch "/api/v1/accounts/#{account.id}/mail_drafts/#{hidden_draft.id}",
             params: { subject: 'New subject' }, headers: agent.create_new_auth_token, as: :json
@@ -64,6 +116,26 @@ RSpec.describe 'MailDraftsController', type: :request do
       expect(resend).to have_been_requested
       expect(visible_draft.reload).to have_attributes(status: 'sent', decided_by: agent, provider_message_id: 'resend-1')
       expect(conversation.messages.where(private: true).last.content).to include("sent `#{visible_draft.code}`")
+    end
+
+    it 'sends CC, BCC (with the team copy) and attached files' do
+      blob = ActiveStorage::Blob.create_and_upload!(io: StringIO.new('floor plan'), filename: 'plan.pdf', content_type: 'application/pdf')
+      sent = nil
+      stub_request(:post, MailDrafts::ResendClient::ENDPOINT)
+        .with { |request| sent = JSON.parse(request.body) }
+        .to_return(status: 200, body: { id: 'resend-2' }.to_json, headers: { 'Content-Type' => 'application/json' })
+
+      with_modified_env(**resend_env, MAIL_DRAFTS_BCC: 'team@zen.test, boss@zen.test') do
+        post "/api/v1/accounts/#{account.id}/mail_drafts/#{visible_draft.id}/deliver",
+             params: { to_email: 'sam@acme.test', cc_emails: ['ops@acme.test'], bcc_emails: ['boss@zen.test'], files: [blob.signed_id] },
+             headers: agent.create_new_auth_token, as: :json
+      end
+
+      expect(response).to have_http_status(:success)
+      expect(sent).to include('to' => ['sam@acme.test'], 'cc' => ['ops@acme.test'], 'bcc' => ['boss@zen.test', 'team@zen.test'])
+      expect(sent['attachments']).to eq([{ 'filename' => 'plan.pdf', 'content' => Base64.strict_encode64('floor plan') }])
+      expect(conversation.messages.where(private: true).last.content)
+        .to include('to sam@acme.test, CC ops@acme.test, BCC boss@zen.test, with 1 attached file')
     end
 
     it 'refuses a draft that is no longer waiting' do

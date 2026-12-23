@@ -36,13 +36,13 @@ class MailDrafts::ResendClient
     @api_key = ENV.fetch('RESEND_API_KEY')
   end
 
-  # Sends `email` ({ subject:, html:, text:, attachments: [{ filename:, content: base64 }] }) to `to`.
-  # Returns Resend's id for it.
-  def deliver(to:, email:, idempotency_key:)
+  # Sends `email` ({ subject:, html:, text:, attachments: [{ filename:, content: base64 }] }) to `to`,
+  # copying `cc` and `bcc` (lists of addresses) and the team's MAIL_DRAFTS_BCC. Returns Resend's id.
+  def deliver(to:, email:, idempotency_key:, cc: [], bcc: [])
     response = HTTParty.post(
       ENDPOINT,
       headers: headers(idempotency_key),
-      body: body(to, email).to_json,
+      body: body(to, email, cc: cc, bcc: bcc).to_json,
       timeout: TIMEOUT_SECONDS
     )
     payload = response.parsed_response.is_a?(Hash) ? response.parsed_response : {}
@@ -64,7 +64,7 @@ class MailDrafts::ResendClient
     }
   end
 
-  def body(to, email)
+  def body(to, email, cc:, bcc:)
     {
       from: ENV.fetch('MAIL_DRAFTS_FROM'),
       to: [to],
@@ -72,9 +72,16 @@ class MailDrafts::ResendClient
       html: email[:html],
       text: email[:text],
       reply_to: list('MAIL_DRAFTS_REPLY_TO').presence,
-      bcc: list('MAIL_DRAFTS_BCC').presence,
+      cc: Array(cc).presence,
+      bcc: team_copies(to, cc, bcc).presence,
       attachments: email[:attachments].presence
     }.compact
+  end
+
+  # The rep's BCC plus the team's, without anyone who already gets the email another way.
+  def team_copies(to, cc, bcc)
+    others = [to, *cc].map(&:downcase)
+    (Array(bcc) + list('MAIL_DRAFTS_BCC')).uniq(&:downcase).reject { |address| others.include?(address.downcase) }
   end
 
   def list(name)

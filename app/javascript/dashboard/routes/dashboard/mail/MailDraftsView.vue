@@ -12,6 +12,8 @@ import Input from 'dashboard/components-next/input/Input.vue';
 import TextArea from 'dashboard/components-next/textarea/TextArea.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
+import TagInput from 'dashboard/components-next/taginput/TagInput.vue';
+import MailDraftFiles from './MailDraftFiles.vue';
 
 const TABS = ['MINE', 'PENDING', 'ALL'];
 const DEFAULT_TAB = 'PENDING';
@@ -35,8 +37,19 @@ const isFetching = ref(false);
 const loadError = ref('');
 const subject = ref('');
 const message = ref('');
+const toEmail = ref('');
+const ccEmails = ref([]);
+const bccEmails = ref([]);
+const files = ref([]);
+// Text typed into CC or BCC but not yet added as an address (Enter or comma adds it).
+const unaddedCopy = ref({ cc: '', bcc: '' });
 const busyAction = ref('');
 const discardDialog = ref(null);
+
+const COPY_FIELDS = [
+  { key: 'cc', label: 'CC', model: ccEmails },
+  { key: 'bcc', label: 'BCC', model: bccEmails },
+];
 
 const activeTab = computed(() => {
   const tab = String(route.query.tab || '').toUpperCase();
@@ -66,24 +79,74 @@ const selectedDraft = computed(() =>
 const isPending = computed(() => selectedDraft.value?.status === 'pending');
 const isChatEmail = computed(() => selectedDraft.value?.kind === 'chat');
 
+const sameList = (one, other) => one.join('\n') === other.join('\n');
+const signedIds = list => list.map(file => file.signed_id);
+
+const isUploading = computed(() => files.value.some(file => !file.signed_id));
+
 const hasChanges = computed(() => {
   const draft = selectedDraft.value;
   if (!draft) return false;
   return (
     subject.value !== draft.subject ||
-    (isChatEmail.value && message.value !== (draft.message || ''))
+    (isChatEmail.value && message.value !== (draft.message || '')) ||
+    toEmail.value.trim() !== draft.to_email ||
+    !sameList(ccEmails.value, draft.cc_emails || []) ||
+    !sameList(bccEmails.value, draft.bcc_emails || []) ||
+    !sameList(signedIds(files.value), signedIds(draft.files || []))
   );
 });
 
+const canSubmit = computed(
+  () =>
+    !busyAction.value &&
+    !isUploading.value &&
+    !!subject.value.trim() &&
+    !!toEmail.value.trim()
+);
+
 const editPayload = () => {
-  const payload = { subject: subject.value.trim() };
+  const payload = {
+    subject: subject.value.trim(),
+    to_email: toEmail.value.trim(),
+    cc_emails: ccEmails.value,
+    bcc_emails: bccEmails.value,
+    files: signedIds(files.value),
+  };
   if (isChatEmail.value) payload.message = message.value.trim();
   return payload;
 };
 
 const resetForm = () => {
-  subject.value = selectedDraft.value?.subject || '';
-  message.value = selectedDraft.value?.message || '';
+  const draft = selectedDraft.value;
+  subject.value = draft?.subject || '';
+  message.value = draft?.message || '';
+  toEmail.value = draft?.to_email || '';
+  ccEmails.value = [...(draft?.cc_emails || [])];
+  bccEmails.value = [...(draft?.bcc_emails || [])];
+  files.value = [...(draft?.files || [])];
+  unaddedCopy.value = { cc: '', bcc: '' };
+};
+
+// Adding an address clears what was typed for it.
+watch(ccEmails, () => {
+  unaddedCopy.value.cc = '';
+});
+watch(bccEmails, () => {
+  unaddedCopy.value.bcc = '';
+});
+
+// An address typed but not added would otherwise be left out without a word.
+const hasUnaddedCopy = () => {
+  const field = ['cc', 'bcc'].find(key => unaddedCopy.value[key].trim());
+  if (!field) return false;
+  useAlert(
+    t('MAIL_DRAFTS.FIELDS.UNADDED_ADDRESS', {
+      address: unaddedCopy.value[field].trim(),
+      field: field.toUpperCase(),
+    })
+  );
+  return true;
 };
 
 watch(selectedDraft, (draft, previous) => {
@@ -92,8 +155,9 @@ watch(selectedDraft, (draft, previous) => {
   }
 });
 
+// Our errors carry `error`; a rejected edit (422) carries `message`.
 const errorMessage = (error, fallback) =>
-  error?.response?.data?.error || fallback;
+  error?.response?.data?.error || error?.response?.data?.message || fallback;
 
 const fetchDrafts = async () => {
   isFetching.value = true;
@@ -131,6 +195,7 @@ const runAction = async (action, request, successMessage) => {
 };
 
 const saveChanges = () =>
+  !hasUnaddedCopy() &&
   runAction(
     'save',
     () => MailDraftsAPI.update(selectedDraft.value.id, editPayload()),
@@ -138,6 +203,7 @@ const saveChanges = () =>
   );
 
 const sendDraft = () =>
+  !hasUnaddedCopy() &&
   runAction(
     'send',
     () => MailDraftsAPI.deliver(selectedDraft.value.id, editPayload()),
@@ -311,8 +377,6 @@ onMounted(fetchDrafts);
 
       <div class="flex flex-col gap-6 px-6 py-5 max-w-3xl">
         <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
-          <dt class="text-n-slate-11">{{ t('MAIL_DRAFTS.FIELDS.TO') }}</dt>
-          <dd class="text-n-slate-12">{{ selectedDraft.to_email }}</dd>
           <dt class="text-n-slate-11">
             {{ t('MAIL_DRAFTS.FIELDS.CUSTOMER') }}
           </dt>
@@ -359,6 +423,39 @@ onMounted(fetchDrafts);
           }}
         </p>
 
+        <div class="flex flex-col gap-4">
+          <Input
+            v-model="toEmail"
+            type="email"
+            :label="t('MAIL_DRAFTS.FIELDS.TO')"
+            :disabled="!isPending"
+          />
+          <div
+            v-for="copy in COPY_FIELDS"
+            :key="copy.key"
+            class="flex flex-col gap-1"
+          >
+            <span class="text-sm font-medium text-n-slate-12">
+              {{ t(`MAIL_DRAFTS.FIELDS.${copy.label}`) }}
+            </span>
+            <div
+              v-if="isPending"
+              class="px-3 py-1.5 rounded-lg outline outline-1 outline-n-weak focus-within:outline-n-brand bg-n-alpha-black2"
+            >
+              <TagInput
+                v-model="copy.model.value"
+                type="email"
+                :placeholder="t('MAIL_DRAFTS.FIELDS.COPY_PLACEHOLDER')"
+                :auto-open-dropdown="false"
+                @input="unaddedCopy[copy.key] = $event"
+              />
+            </div>
+            <span v-else class="text-sm text-n-slate-12">
+              {{ copy.model.value.join(', ') || '—' }}
+            </span>
+          </div>
+        </div>
+
         <Input
           v-model="subject"
           :label="t('MAIL_DRAFTS.FIELDS.SUBJECT')"
@@ -390,12 +487,18 @@ onMounted(fetchDrafts);
           </span>
         </div>
 
+        <MailDraftFiles
+          v-model="files"
+          :pdf="selectedDraft.pdf"
+          :disabled="!isPending"
+        />
+
         <div v-if="isPending" class="flex flex-wrap gap-2">
           <Button
             icon="i-lucide-send"
             :label="t('MAIL_DRAFTS.ACTIONS.SEND')"
             :is-loading="busyAction === 'send'"
-            :disabled="!!busyAction || !subject.trim()"
+            :disabled="!canSubmit"
             @click="sendDraft"
           />
           <Button
@@ -403,7 +506,7 @@ onMounted(fetchDrafts);
             color="slate"
             :label="t('MAIL_DRAFTS.ACTIONS.SAVE')"
             :is-loading="busyAction === 'save'"
-            :disabled="!!busyAction || !hasChanges || !subject.trim()"
+            :disabled="!canSubmit || !hasChanges"
             @click="saveChanges"
           />
           <Button

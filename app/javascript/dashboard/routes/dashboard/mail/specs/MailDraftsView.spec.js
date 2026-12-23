@@ -42,6 +42,10 @@ const draft = overrides => ({
   kind: 'chat',
   status: 'pending',
   to_email: 'jane@acme.test',
+  cc_emails: [],
+  bcc_emails: [],
+  files: [],
+  pdf: null,
   subject: 'Your POD options',
   message: 'Hello',
   estimate_headline: null,
@@ -68,6 +72,14 @@ const mountView = async () => {
   await flushPromises();
   return wrapper;
 };
+
+const findButton = (wrapper, label) =>
+  wrapper
+    .findAllComponents(NextButton)
+    .find(button => button.props('label') === label);
+
+const clickButton = (wrapper, label) =>
+  findButton(wrapper, label).vm.$emit('click');
 
 describe('MailDraftsView', () => {
   beforeEach(() => {
@@ -106,8 +118,62 @@ describe('MailDraftsView', () => {
     expect(MailDraftsAPI.deliver).toHaveBeenCalledWith(1, {
       subject: 'Your POD options',
       message: 'New text',
+      to_email: 'jane@acme.test',
+      cc_emails: [],
+      bcc_emails: [],
+      files: [],
     });
     expect(useAlert).toHaveBeenCalledWith('MAIL_DRAFTS.SENT');
+  });
+
+  it('saves a changed recipient, copies and attached files', async () => {
+    route.params = { draftId: '1' };
+    const plan = { signed_id: 'blob-1', filename: 'plan.pdf', byte_size: 10 };
+    MailDraftsAPI.update.mockResolvedValue({
+      data: { payload: draft({ id: 1, mine: true }) },
+    });
+    const wrapper = await mountView();
+
+    wrapper.vm.toEmail = 'sam@acme.test';
+    wrapper.vm.ccEmails = ['ops@acme.test'];
+    wrapper.vm.bccEmails = ['boss@zen.test'];
+    wrapper.vm.files = [plan];
+    await flushPromises();
+    clickButton(wrapper, 'MAIL_DRAFTS.ACTIONS.SAVE');
+    await flushPromises();
+
+    expect(MailDraftsAPI.update).toHaveBeenCalledWith(1, {
+      subject: 'Your POD options',
+      message: 'Hello',
+      to_email: 'sam@acme.test',
+      cc_emails: ['ops@acme.test'],
+      bcc_emails: ['boss@zen.test'],
+      files: ['blob-1'],
+    });
+  });
+
+  it('keeps Send disabled while a file is uploading', async () => {
+    route.params = { draftId: '1' };
+    const wrapper = await mountView();
+
+    wrapper.vm.files = [{ filename: 'plan.pdf', byte_size: 10 }];
+    await flushPromises();
+
+    expect(
+      findButton(wrapper, 'MAIL_DRAFTS.ACTIONS.SEND').attributes('disabled')
+    ).toBe('true');
+  });
+
+  it('does not send while a typed CC address has not been added', async () => {
+    route.params = { draftId: '1' };
+    const wrapper = await mountView();
+
+    wrapper.vm.unaddedCopy.cc = 'ops@acme.test';
+    clickButton(wrapper, 'MAIL_DRAFTS.ACTIONS.SEND');
+    await flushPromises();
+
+    expect(MailDraftsAPI.deliver).not.toHaveBeenCalled();
+    expect(useAlert).toHaveBeenCalledWith('MAIL_DRAFTS.FIELDS.UNADDED_ADDRESS');
   });
 
   it('shows the server error when the list fails to load', async () => {

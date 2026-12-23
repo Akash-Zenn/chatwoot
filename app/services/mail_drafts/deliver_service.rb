@@ -25,7 +25,10 @@ class MailDrafts::DeliverService
 
   def deliver!
     email = MailDrafts::EmailBuilder.new(mail_draft: mail_draft).build
-    provider_id = MailDrafts::ResendClient.new.deliver(to: mail_draft.to_email, email: email, idempotency_key: "mail-draft-#{mail_draft.id}")
+    provider_id = MailDrafts::ResendClient.new.deliver(
+      to: mail_draft.to_email, cc: mail_draft.cc_emails, bcc: mail_draft.bcc_emails,
+      email: email, idempotency_key: "mail-draft-#{mail_draft.id}"
+    )
     mail_draft.update!(status: :sent, provider_message_id: provider_id)
   rescue MailDrafts::ResendClient::NotConfiguredError, MailDrafts::ResendClient::DeliveryError => e
     refused = e.is_a?(MailDrafts::ResendClient::DeliveryError) && e.refused?
@@ -35,7 +38,16 @@ class MailDrafts::DeliverService
 
   def after_sent
     mail_draft.conversation.add_labels(['estimate-sent']) if mail_draft.estimate?
-    MailDrafts::NoteService.new(conversation: mail_draft.conversation)
-                           .post("#{user.available_name} sent `#{mail_draft.code}` to #{mail_draft.to_email}.")
+    MailDrafts::NoteService.new(conversation: mail_draft.conversation).post(sent_note)
+  end
+
+  def sent_note
+    copies = { 'CC' => mail_draft.cc_emails, 'BCC' => mail_draft.bcc_emails }.filter_map do |label, addresses|
+      "#{label} #{addresses.join(', ')}" if addresses.any?
+    end
+    file_count = mail_draft.files.size
+    files = "with #{file_count} attached #{'file'.pluralize(file_count)}" if file_count.positive?
+    details = [*copies, files].compact.map { |part| ", #{part}" }.join
+    "#{user.available_name} sent `#{mail_draft.code}` to #{mail_draft.to_email}#{details}."
   end
 end

@@ -1,7 +1,10 @@
 # The Mail page: emails to web chat customers waiting for a person on the team (MailDraft). Lists
-# only drafts in conversations the user can see; edits, sends and discards a waiting one.
+# only drafts in conversations the user can see; edits, sends and discards a waiting one. An edit
+# can change the subject, message and recipients (To, CC, BCC) and set the attached files: the
+# signed ids of uploads (POST /upload), the whole list each time.
 class Api::V1::Accounts::MailDraftsController < Api::V1::Accounts::BaseController
   before_action :fetch_mail_draft, except: [:index]
+  before_action :validate_files, only: [:update, :deliver]
 
   rescue_from MailDrafts::DeliverService::NotPendingError do |error|
     render json: { error: error.message, code: 'not_pending' }, status: :conflict
@@ -15,7 +18,8 @@ class Api::V1::Accounts::MailDraftsController < Api::V1::Accounts::BaseControlle
     conversations = Conversations::PermissionFilterService.new(Current.account.conversations, Current.user, Current.account).perform
     @mail_drafts = MailDraft.where(account_id: Current.account.id, conversation: conversations)
                             .latest
-                            .includes(:decided_by, pdf_attachment: :blob, conversation: [:inbox, :assignee, :contact])
+                            .includes(:decided_by, { pdf_attachment: :blob, files_attachments: :blob },
+                                      conversation: [:inbox, :assignee, :contact])
   end
 
   def show
@@ -47,6 +51,22 @@ class Api::V1::Accounts::MailDraftsController < Api::V1::Accounts::BaseControlle
   end
 
   def edit_params
-    params.permit(:subject, :message).to_h.symbolize_keys
+    permitted = params.permit(:subject, :message, :to_email, cc_emails: [], bcc_emails: []).to_h.symbolize_keys
+    params.key?(:files) ? permitted.merge(files: file_blobs) : permitted
+  end
+
+  def validate_files
+    return unless params.key?(:files)
+    return if params[:files].is_a?(Array) && file_blobs.all?
+
+    render_could_not_create_error(I18n.t('errors.attachments.invalid'))
+  end
+
+  # An id that matches no upload this account can use resolves to nil. One id past the limit is
+  # enough for the model to reject the list.
+  def file_blobs
+    @file_blobs ||= params[:files].uniq.first(MailDraft::FILES_LIMIT + 1).map do |signed_id|
+      AccountBlobFinder.new(Current.account).find_signed(signed_id)
+    end
   end
 end

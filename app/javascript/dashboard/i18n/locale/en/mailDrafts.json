@@ -27,6 +27,10 @@
     },
     "FIELDS": {
       "TO": "To",
+      "CC": "CC",
+      "BCC": "BCC",
+      "COPY_PLACEHOLDER": "Type an email address and press Enter",
+      "UNADDED_ADDRESS": "Press Enter to add {address} to {field}, or clear it.",
       "CUSTOMER": "Customer",
       "INBOX": "Inbox",
       "ASSIGNEE": "Assigned to",
@@ -39,8 +43,20 @@
       "MESSAGE": "Message",
       "MESSAGE_HINT": "Plain text. The email adds the greeting and sign-off.",
       "ESTIMATE": "Estimate",
-      "ESTIMATE_HINT": "The email is built from the estimate and has the PDF attached. Only the subject can be changed.",
+      "ESTIMATE_HINT": "The email is built from the estimate and has the PDF attached. You can change the subject and recipients and attach more files.",
       "LAST_ERROR": "Last attempt failed: {error}"
+    },
+    "FILES": {
+      "LABEL": "Attachments",
+      "ADD": "Attach files",
+      "REMOVE": "Remove file",
+      "UPLOADING": "Uploading...",
+      "NONE": "No attachments.",
+      "ESTIMATE_PDF": "Estimate PDF",
+      "HINT": "Up to {count} files and {size} MB in total, the estimate PDF included. Drop files here or use Attach files.",
+      "UPLOAD_ERROR": "Could not upload {fileName}. Please try again.",
+      "LIMIT": "An email can have up to {count} attached files.",
+      "TOO_LARGE": "{fileName} doesn't fit: an email's files can add up to {size} MB."
     },
     "ACTIONS": {
       "OPEN_CONVERSATION": "Open conversation",
