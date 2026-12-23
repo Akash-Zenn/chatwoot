@@ -2,24 +2,36 @@
 # implements #perform, which returns a Hash: the tool's structured result.
 #
 # A tool runs as the token's team member (Current.user, Current.account, Current.account_user are
-# set by McpController), so it must only return what that person can see in Chatwoot.
+# set by McpController), so it must only return what that person can see in Chatwoot, and a tool
+# that changes something does it as they would in the dashboard, through the same services.
+#
+# The annotations tell assistants what a tool does: a tool that `writes` changes data; a destructive
+# one drops something; an open_world one reaches people outside the team (customers).
 class Mcp::Tools::BaseTool
-  # The caller's arguments don't fit the tool's input. The message goes back to the assistant.
-  class InvalidArguments < StandardError; end
+  # The tool can't do what was asked. The message goes back to the assistant.
+  class ToolError < StandardError; end
+  # The caller's arguments don't fit the tool's input.
+  class InvalidArguments < ToolError; end
 
   class << self
     attr_reader :tool_name, :title, :description, :input_schema
 
-    def tool(name:, title:, description:, input_schema:, read_only: true)
+    def tool(name:, title:, description:, input_schema:)
       @tool_name = name
       @title = title
       @description = description
       @input_schema = input_schema
-      @read_only = read_only
+    end
+
+    # Declares that the tool changes data.
+    def writes(destructive: false, open_world: false)
+      @writes = true
+      @destructive = destructive
+      @open_world = open_world
     end
 
     def read_only?
-      @read_only
+      !@writes
     end
 
     # The entry in tools/list.
@@ -29,8 +41,15 @@ class Mcp::Tools::BaseTool
         title: title,
         description: description,
         inputSchema: input_schema,
-        annotations: { title: title, readOnlyHint: read_only?, openWorldHint: false }
+        annotations: annotations
       }
+    end
+
+    private
+
+    def annotations
+      hints = { title: title, readOnlyHint: read_only?, openWorldHint: @open_world || false }
+      read_only? ? hints : hints.merge(destructiveHint: @destructive)
     end
   end
 
@@ -94,5 +113,27 @@ class Mcp::Tools::BaseTool
   # The conversations the team member can see, as in the dashboard.
   def visible_conversations
     Conversations::PermissionFilterService.new(account.conversations, user, account).perform
+  end
+
+  # The conversation named by its number in the conversation_id argument.
+  def find_visible_conversation
+    id = integer_argument('conversation_id', default: nil, min: 1, max: 2**31, required: true)
+    conversation = visible_conversations.find_by(display_id: id)
+    raise InvalidArguments, "No conversation #{id} that this token's team member can see" if conversation.nil?
+
+    conversation
+  end
+
+  # The Mail page email named by the id or code argument.
+  def find_visible_mail_draft
+    drafts = MailDraft.where(account: account, conversation: visible_conversations)
+    id = integer_argument('id', default: nil, min: 1, max: 2**63)
+    code = string_argument('code', max_length: MailDraft::CODE_LENGTH)
+    raise InvalidArguments, 'Give id or code' if id.nil? && code.nil?
+
+    draft = id ? drafts.find_by(id: id) : drafts.find_by(code: code.downcase)
+    raise InvalidArguments, 'No such email that this token\'s team member can see' if draft.nil?
+
+    draft
   end
 end

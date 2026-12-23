@@ -14,20 +14,6 @@ class Mcp::Tools::GetMailDraft < Mcp::Tools::BaseTool
        }
 
   def perform
-    serializer.mail_draft_details(find_draft)
-  end
-
-  private
-
-  def find_draft
-    drafts = MailDraft.where(account: account, conversation: visible_conversations)
-    id = integer_argument('id', default: nil, min: 1, max: 2**63)
-    code = string_argument('code', max_length: MailDraft::CODE_LENGTH)
-    raise InvalidArguments, 'Give id or code' if id.nil? && code.nil?
-
-    draft = id ? drafts.find_by(id: id) : drafts.find_by(code: code.downcase)
-    raise InvalidArguments, 'No such email that this token\'s team member can see' if draft.nil?
-
-    draft
+    serializer.mail_draft_details(find_visible_mail_draft)
   end
 end

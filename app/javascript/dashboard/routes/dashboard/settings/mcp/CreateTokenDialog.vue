@@ -62,6 +62,23 @@ const canSubmit = computed(
     expiresAt.value !== undefined
 );
 
+const toolGroups = computed(() =>
+  [
+    {
+      key: 'read',
+      label: t('MCP_TOKENS.CREATE.READ_ONLY'),
+      badgeClass: 'bg-n-slate-3 text-n-slate-11',
+      tools: props.tools.filter(tool => tool.read_only),
+    },
+    {
+      key: 'write',
+      label: t('MCP_TOKENS.CREATE.MAKES_CHANGES'),
+      badgeClass: 'bg-n-amber-3 text-n-amber-11',
+      tools: props.tools.filter(tool => !tool.read_only),
+    },
+  ].filter(group => group.tools.length)
+);
+
 const isToolSelected = toolName => selectedTools.value.includes(toolName);
 
 const toggleTool = (toolName, checked) => {
@@ -73,7 +90,10 @@ const toggleTool = (toolName, checked) => {
 const reset = () => {
   name.value = '';
   userId.value = '';
-  selectedTools.value = props.tools.map(tool => tool.name);
+  // Tools that change data are opt-in.
+  selectedTools.value = props.tools
+    .filter(tool => tool.read_only)
+    .map(tool => tool.name);
   expiryChoice.value = EXPIRY_CHOICES.DAYS_30;
   customDate.value = '';
   createdToken.value = '';
@@ -211,34 +231,35 @@ defineExpose({ open });
         <span class="text-sm font-medium text-n-slate-12">
           {{ $t('MCP_TOKENS.CREATE.TOOLS') }}
         </span>
-        <label
-          v-for="tool in tools"
-          :key="tool.name"
-          class="flex items-start gap-3 cursor-pointer"
+        <span class="text-xs text-n-slate-11">
+          {{ $t('MCP_TOKENS.CREATE.TOOLS_HINT') }}
+        </span>
+        <div
+          v-for="group in toolGroups"
+          :key="group.key"
+          class="flex flex-col gap-1.5"
         >
-          <Checkbox
-            class="mt-0.5"
-            :model-value="isToolSelected(tool.name)"
-            @update:model-value="checked => toggleTool(tool.name, checked)"
-          />
-          <span class="flex flex-col gap-0.5">
-            <span class="text-sm text-n-slate-12">
-              {{ tool.title }}
-              <span
-                v-if="tool.read_only"
-                class="ms-1 px-1.5 py-0.5 text-xs rounded bg-n-slate-3 text-n-slate-11"
-              >
-                {{ $t('MCP_TOKENS.CREATE.READ_ONLY') }}
-              </span>
-            </span>
-            <span
-              v-tooltip.top="tool.description"
-              class="text-xs text-n-slate-11 line-clamp-2"
-            >
-              {{ tool.description }}
-            </span>
+          <span
+            class="w-fit px-1.5 py-0.5 text-xs rounded"
+            :class="group.badgeClass"
+          >
+            {{ group.label }}
           </span>
-        </label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5">
+            <label
+              v-for="tool in group.tools"
+              :key="tool.name"
+              v-tooltip.top="tool.description"
+              class="flex items-center gap-2 cursor-pointer text-sm text-n-slate-12"
+            >
+              <Checkbox
+                :model-value="isToolSelected(tool.name)"
+                @update:model-value="checked => toggleTool(tool.name, checked)"
+              />
+              {{ tool.title }}
+            </label>
+          </div>
+        </div>
       </div>
 
       <div class="flex flex-col gap-1">

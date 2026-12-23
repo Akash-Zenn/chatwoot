@@ -21,7 +21,7 @@ class Mcp::Tools::GetConversation < Mcp::Tools::BaseTool
        }
 
   def perform
-    conversation = find_conversation
+    conversation = find_visible_conversation
     messages = conversation.messages.reorder(created_at: :desc).limit(message_limit).includes(:sender, attachments: { file_attachment: :blob })
     serializer.conversation_details(conversation).merge(
       messages: messages.reverse.map { |message| serializer.message(message) },
@@ -30,14 +30,6 @@ class Mcp::Tools::GetConversation < Mcp::Tools::BaseTool
   end
 
   private
-
-  def find_conversation
-    id = integer_argument('conversation_id', default: nil, min: 1, max: 2**31, required: true)
-    conversation = visible_conversations.find_by(display_id: id)
-    raise InvalidArguments, "No conversation #{id} that this token's team member can see" if conversation.nil?
-
-    conversation
-  end
 
   def message_limit
     integer_argument('message_limit', default: DEFAULT_MESSAGES, min: 1, max: MAX_MESSAGES)

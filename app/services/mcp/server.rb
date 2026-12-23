@@ -69,8 +69,10 @@ class Mcp::Server
     return error_response(id, INVALID_PARAMS, 'arguments must be an object') unless arguments.is_a?(Hash)
 
     result(id, tool_result(tool.new(arguments).perform))
-  rescue Mcp::Tools::BaseTool::InvalidArguments => e
+  rescue Mcp::Tools::BaseTool::ToolError => e
     result(id, tool_error(e.message))
+  rescue ActiveRecord::RecordInvalid => e
+    result(id, tool_error(e.record.errors.full_messages.to_sentence))
   end
 
   def tool_result(payload)

@@ -34,7 +34,9 @@
       "ACTS_AS": "Acts as",
       "ACTS_AS_PLACEHOLDER": "Pick a team member",
       "TOOLS": "Tools it can use",
+      "TOOLS_HINT": "Tools that make changes act in the team member's name and are off until you tick them.",
       "READ_ONLY": "Read only",
+      "MAKES_CHANGES": "Makes changes",
       "EXPIRY": "Expires",
       "EXPIRY_OPTIONS": {
         "DAYS_7": "In 7 days",

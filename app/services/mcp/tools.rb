@@ -10,7 +10,14 @@ module Mcp::Tools
     Mcp::Tools::GetMailDraft,
     Mcp::Tools::GetActivityFeed,
     Mcp::Tools::GetSummary,
-    Mcp::Tools::GetTeamStatus
+    Mcp::Tools::GetTeamStatus,
+    Mcp::Tools::ReplyToConversation,
+    Mcp::Tools::AddPrivateNote,
+    Mcp::Tools::AssignConversation,
+    Mcp::Tools::UpdateConversationStatus,
+    Mcp::Tools::UpdateLabels,
+    Mcp::Tools::SendMailDraft,
+    Mcp::Tools::DiscardMailDraft
   ].freeze
 
   def self.names
