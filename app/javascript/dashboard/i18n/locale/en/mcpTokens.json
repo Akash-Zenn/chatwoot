@@ -1,0 +1,66 @@
+{
+  "MCP_TOKENS": {
+    "TITLE": "MCP server",
+    "DESCRIPTION": "Let AI assistants such as Claude, ChatGPT and Grok read this account. Each token acts as one team member, sees only what they can see, and can use only the tools you pick.",
+    "SERVER_URL": "Server URL",
+    "COPY": "Copy",
+    "COPIED": "Copied to clipboard",
+    "CREATE_BUTTON": "Create token",
+    "LOADING": "Loading MCP tokens…",
+    "LOAD_ERROR": "Could not load MCP tokens",
+    "EMPTY": "No tokens yet. Create one to connect an AI assistant.",
+    "TABLE": {
+      "NAME": "Token",
+      "ACTS_AS": "Acts as",
+      "TOOLS": "Tools",
+      "EXPIRES": "Expires",
+      "LAST_USED": "Last used",
+      "STATUS": "Status",
+      "ACTIONS": "Actions"
+    },
+    "TOOLS_COUNT": "{n} tool | {n} tools",
+    "NEVER": "Never",
+    "NOT_USED": "Not used yet",
+    "STATUS": {
+      "ACTIVE": "Active",
+      "EXPIRED": "Expired",
+      "REVOKED": "Revoked"
+    },
+    "CREATE": {
+      "TITLE": "Create MCP token",
+      "DESCRIPTION": "The assistant will act as the team member you pick: it sees only the conversations they can see.",
+      "NAME": "Name",
+      "NAME_PLACEHOLDER": "e.g. Claude for the sales team",
+      "ACTS_AS": "Acts as",
+      "ACTS_AS_PLACEHOLDER": "Pick a team member",
+      "TOOLS": "Tools it can use",
+      "READ_ONLY": "Read only",
+      "EXPIRY": "Expires",
+      "EXPIRY_OPTIONS": {
+        "DAYS_7": "In 7 days",
+        "DAYS_30": "In 30 days",
+        "DAYS_90": "In 90 days",
+        "CUSTOM": "On a date",
+        "NEVER": "Never"
+      },
+      "EXPIRY_DATE": "Expiry date",
+      "NEVER_WARNING": "A token that never expires works until you revoke it.",
+      "SUBMIT": "Create token",
+      "ERROR": "Could not create the token"
+    },
+    "CREATED": {
+      "TITLE": "Copy your token",
+      "DESCRIPTION": "This is the only time the token is shown. Paste it into the AI assistant's MCP settings as a Bearer token, with the server URL.",
+      "TOKEN": "Token",
+      "DONE": "Done"
+    },
+    "REVOKE": {
+      "BUTTON": "Revoke",
+      "TITLE": "Revoke this token?",
+      "MESSAGE": "{name} stops working right away. This can't be undone.",
+      "CONFIRM": "Revoke",
+      "SUCCESS": "Token revoked",
+      "ERROR": "Could not revoke the token"
+    }
+  }
+}

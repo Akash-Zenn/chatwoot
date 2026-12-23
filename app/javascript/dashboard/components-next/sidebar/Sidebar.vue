@@ -983,6 +983,12 @@ const menuItems = computed(() => {
           to: accountScopedRoute('security_settings_index'),
         },
         {
+          name: 'Settings MCP Server',
+          label: t('SIDEBAR.MCP_SERVER'),
+          icon: 'i-lucide-plug-zap',
+          to: accountScopedRoute('mcp_tokens_index'),
+        },
+        {
           name: 'Settings Billing',
           label: t('SIDEBAR.BILLING'),
           icon: 'i-lucide-credit-card',

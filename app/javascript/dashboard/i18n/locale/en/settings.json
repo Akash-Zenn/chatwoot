@@ -433,6 +433,7 @@
     },
     "DOCS": "Read docs",
     "SECURITY": "Security",
+    "MCP_SERVER": "MCP server",
     "CAPTAIN_AI": "Captain",
     "CONVERSATION_WORKFLOW": "Conversation Workflow",
     "COPILOT": "Copilot"
