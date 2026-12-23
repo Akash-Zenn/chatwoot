@@ -12,7 +12,7 @@ const props = defineProps({
   },
 });
 
-const emit = defineEmits(['revoke']);
+const emit = defineEmits(['edit', 'revoke']);
 const { t } = useI18n();
 
 const STATUS_CLASSES = {
@@ -75,15 +75,25 @@ const lastUsedLabel = computed(() =>
         </span>
       </BaseTableCell>
       <BaseTableCell align="end" class="w-24">
-        <Button
-          v-if="mcpToken.status === 'active'"
-          v-tooltip.top="$t('MCP_TOKENS.REVOKE.BUTTON')"
-          icon="i-lucide-ban"
-          slate
-          sm
-          class="hover:enabled:text-n-ruby-11 hover:enabled:bg-n-ruby-2"
-          @click="emit('revoke', mcpToken)"
-        />
+        <div class="flex items-center justify-end gap-1">
+          <Button
+            v-if="mcpToken.status !== 'revoked'"
+            v-tooltip.top="$t('MCP_TOKENS.EDIT.BUTTON')"
+            icon="i-lucide-pencil"
+            slate
+            sm
+            @click="emit('edit', mcpToken)"
+          />
+          <Button
+            v-if="mcpToken.status === 'active'"
+            v-tooltip.top="$t('MCP_TOKENS.REVOKE.BUTTON')"
+            icon="i-lucide-ban"
+            slate
+            sm
+            class="hover:enabled:text-n-ruby-11 hover:enabled:bg-n-ruby-2"
+            @click="emit('revoke', mcpToken)"
+          />
+        </div>
       </BaseTableCell>
     </template>
   </BaseTableRow>

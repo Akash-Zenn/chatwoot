@@ -11,7 +11,7 @@ import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import SettingsLayout from '../SettingsLayout.vue';
 import McpTokensAPI from 'dashboard/api/mcpTokens';
 import McpTokenRow from './McpTokenRow.vue';
-import CreateTokenDialog from './CreateTokenDialog.vue';
+import TokenDialog from './TokenDialog.vue';
 
 const { t } = useI18n();
 const store = useStore();
@@ -19,7 +19,7 @@ const store = useStore();
 const mcpTokens = ref([]);
 const tools = ref([]);
 const isLoading = ref(true);
-const createDialogRef = ref(null);
+const tokenDialogRef = ref(null);
 const revokeDialogRef = ref(null);
 const tokenToRevoke = ref(null);
 const isRevoking = ref(false);
@@ -51,7 +51,11 @@ const copyServerUrl = async () => {
 };
 
 const openCreateDialog = () => {
-  createDialogRef.value.open();
+  tokenDialogRef.value.open();
+};
+
+const openEditDialog = mcpToken => {
+  tokenDialogRef.value.open(mcpToken);
 };
 
 const openRevokeDialog = mcpToken => {
@@ -139,6 +143,7 @@ onMounted(async () => {
             v-for="mcpToken in items"
             :key="mcpToken.id"
             :mcp-token="mcpToken"
+            @edit="openEditDialog"
             @revoke="openRevokeDialog"
           />
         </template>
@@ -146,11 +151,11 @@ onMounted(async () => {
     </template>
   </SettingsLayout>
 
-  <CreateTokenDialog
-    ref="createDialogRef"
+  <TokenDialog
+    ref="tokenDialogRef"
     :tools="tools"
     :server-url="serverUrl"
-    @created="fetchTokens"
+    @saved="fetchTokens"
   />
 
   <Dialog

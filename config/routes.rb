@@ -200,7 +200,7 @@ Rails.application.routes.draw do
             end
           end
           resources :dashboard_apps, only: [:index, :show, :create, :update, :destroy]
-          resources :mcp_tokens, only: [:index, :create, :destroy] do
+          resources :mcp_tokens, only: [:index, :create, :update, :destroy] do
             get :tools, on: :collection
           end
           resources :mail_drafts, only: [:index, :show, :update] do

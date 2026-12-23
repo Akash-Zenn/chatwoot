@@ -68,7 +68,17 @@
       "TITLE": "Copy your token",
       "DESCRIPTION": "This is the only time the token is shown. Paste it into the AI assistant's MCP settings as a Bearer token, with the server URL.",
       "TOKEN": "Token",
-      "DONE": "Done"
+      "SUBMIT": "Done"
+    },
+    "EDIT": {
+      "BUTTON": "Edit",
+      "TITLE": "Edit MCP token",
+      "DESCRIPTION": "Change its name, tools or expiry. The token itself stays the same, so connected assistants keep working.",
+      "ACTS_AS_FIXED": "A token always acts as the same team member. To change who, create a new token.",
+      "KEEP_EXPIRY": "Keep current ({date})",
+      "SUBMIT": "Save changes",
+      "SUCCESS": "Token updated",
+      "ERROR": "Could not update the token"
     },
     "REVOKE": {
       "BUTTON": "Revoke",

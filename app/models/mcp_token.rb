@@ -26,6 +26,8 @@
 # acts as one team member (user): the MCP tools see only the conversations that person can see,
 # and later write tools act in their name. It can call only the tools listed in `tools`
 # (Mcp::Tools::REGISTRY), until it expires (expires_at; null means never) or is revoked.
+# An administrator can rename it, change its tools and move its expiry until it is revoked; the
+# team member it acts as stays the same.
 #
 # The token is shown once, when it is created (#plain_token); only its SHA-256 digest is stored.
 class McpToken < ApplicationRecord
@@ -43,7 +45,8 @@ class McpToken < ApplicationRecord
   validates :token_hint, presence: true
   validate :tools_are_known
   validate :user_in_account
-  validate :expires_in_future, on: :create
+  validate :expires_in_future, if: :will_save_change_to_expires_at?
+  validate :unchanged_once_revoked, on: :update
 
   before_validation :generate_token, on: :create
   before_validation :tidy_tools
@@ -132,5 +135,9 @@ class McpToken < ApplicationRecord
 
   def expires_in_future
     errors.add(:expires_at, 'must be in the future') if expires_at.present? && expires_at <= Time.current
+  end
+
+  def unchanged_once_revoked
+    errors.add(:base, 'A revoked token cannot be changed') if revoked_at_was.present?
   end
 end

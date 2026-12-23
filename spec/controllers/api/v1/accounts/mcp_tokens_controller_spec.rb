@@ -77,6 +77,76 @@ RSpec.describe 'McpTokensController', type: :request do
     end
   end
 
+  describe 'PATCH /api/v1/accounts/{account.id}/mcp_tokens/:id' do
+    let!(:mcp_token) { create(:mcp_token, account: account, user: agent, tools: %w[list_conversations], expires_at: 7.days.from_now) }
+    let(:other_agent) { create(:user, account: account, role: :agent) }
+
+    it 'changes the name, tools and expiry but keeps the member and the secret' do
+      secret = mcp_token.plain_token
+
+      patch "#{base_url}/#{mcp_token.id}",
+            params: { name: 'Claude for sales', tools: %w[list_conversations add_private_note], expires_at: nil, user_id: other_agent.id },
+            headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:success)
+      expect(response.parsed_body).not_to have_key('token')
+      expect(mcp_token.reload).to have_attributes(name: 'Claude for sales', tools: %w[list_conversations add_private_note],
+                                                  expires_at: nil, user: agent)
+      expect(McpToken.authenticate(secret)).to eq(mcp_token)
+    end
+
+    it 'leaves the expiry alone when it is not sent' do
+      expires_at = mcp_token.expires_at
+
+      patch "#{base_url}/#{mcp_token.id}", params: { name: 'Renamed' }, headers: admin.create_new_auth_token, as: :json
+
+      expect(mcp_token.reload.expires_at).to eq(expires_at)
+    end
+
+    it 'brings an expired token back with a new expiry' do
+      travel 8.days do
+        expect(McpToken.authenticate(mcp_token.plain_token)).to be_nil
+
+        patch "#{base_url}/#{mcp_token.id}", params: { expires_at: 30.days.from_now.iso8601 }, headers: admin.create_new_auth_token, as: :json
+
+        expect(response.parsed_body['status']).to eq('active')
+        expect(McpToken.authenticate(mcp_token.plain_token)).to eq(mcp_token)
+      end
+    end
+
+    it 'refuses a past expiry and an empty tool list' do
+      patch "#{base_url}/#{mcp_token.id}", params: { expires_at: 1.day.ago.iso8601 }, headers: admin.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:unprocessable_content)
+
+      patch "#{base_url}/#{mcp_token.id}", params: { tools: [] }, headers: admin.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(mcp_token.reload.tools).to eq(%w[list_conversations])
+    end
+
+    it 'refuses to change a revoked token' do
+      mcp_token.revoke!
+
+      patch "#{base_url}/#{mcp_token.id}", params: { name: 'Back again' }, headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(mcp_token.reload.name).not_to eq('Back again')
+    end
+
+    it 'is not for agents' do
+      patch "#{base_url}/#{mcp_token.id}", params: { name: 'Mine' }, headers: agent.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it 'does not reach another account\'s token' do
+      foreign_token = create(:mcp_token)
+
+      patch "#{base_url}/#{foreign_token.id}", params: { name: 'Mine' }, headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:not_found)
+    end
+  end
+
   describe 'DELETE /api/v1/accounts/{account.id}/mcp_tokens/:id' do
     let!(:mcp_token) { create(:mcp_token, account: account, user: agent) }
 

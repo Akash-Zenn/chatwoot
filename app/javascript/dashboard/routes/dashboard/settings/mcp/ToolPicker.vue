@@ -81,7 +81,7 @@ const toggleGroup = (group, checked) => {
         }}
       </span>
     </label>
-    <div class="flex flex-col gap-3 overflow-y-auto max-h-[20rem] pe-1">
+    <div class="flex flex-col gap-3 overflow-y-auto max-h-[18rem] pe-1">
       <section
         v-for="group in groups"
         :key="group.key"
