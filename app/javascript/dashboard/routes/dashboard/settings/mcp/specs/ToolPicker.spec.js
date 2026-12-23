@@ -63,6 +63,17 @@ describe('ToolPicker', () => {
     expect(wrapper.props('modelValue')).toEqual(['list_conversations']);
   });
 
+  it('selects and clears every tool from the top control', async () => {
+    wrapper = mountPicker(['list_conversations']);
+    const allToolsCheckbox = wrapper.find('input[type="checkbox"]');
+
+    await allToolsCheckbox.setValue(true);
+    expect(wrapper.props('modelValue')).toHaveLength(tools.length);
+
+    await allToolsCheckbox.setValue(false);
+    expect(wrapper.props('modelValue')).toEqual([]);
+  });
+
   it('marks a partly selected group', () => {
     wrapper = mountPicker(['list_conversations']);
 

@@ -60,7 +60,9 @@
           "BADGE": "Makes changes",
           "DESCRIPTION": "Act in the team member's name. Replies and sent emails reach customers."
         }
-      }
+      },
+      "SELECT_ALL": "Select all",
+      "SELECT_ALL_TOOLS": "Select all tools"
     },
     "CREATED": {
       "TITLE": "Copy your token",
