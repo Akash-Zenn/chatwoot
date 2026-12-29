@@ -724,7 +724,7 @@ RSpec.describe 'Conversations API', type: :request do
         expect(conversation.reload.assignee_id).to eq(agent.id)
       end
 
-      it 'does not self assign and clears the agent bot owner if admin changes the conversation status to open' do
+      it 'self assigns and clears the agent bot owner if an admin opens a conversation nobody owns' do
         conversation.update!(status: 'pending', assignee: nil, ai_assignee: agent_bot)
 
         post "/api/v1/accounts/#{account.id}/conversations/#{conversation.display_id}/toggle_status",
@@ -733,8 +733,20 @@ RSpec.describe 'Conversations API', type: :request do
 
         expect(response).to have_http_status(:success)
         expect(conversation.reload.status).to eq('open')
-        expect(conversation.reload.assignee_id).not_to eq(administrator.id)
+        expect(conversation.reload.assignee_id).to eq(administrator.id)
         expect(conversation.reload.ai_assignee).to be_nil
+      end
+
+      it 'keeps the owner if an admin reopens a conversation someone else owns' do
+        conversation.update!(status: 'resolved', assignee: agent)
+
+        post "/api/v1/accounts/#{account.id}/conversations/#{conversation.display_id}/toggle_status",
+             headers: administrator.create_new_auth_token,
+             params: { status: 'open' },
+             as: :json
+
+        expect(response).to have_http_status(:success)
+        expect(conversation.reload).to have_attributes(status: 'open', assignee_id: agent.id)
       end
 
       it 'toggles the conversation status to specific status when parameter is passed' do

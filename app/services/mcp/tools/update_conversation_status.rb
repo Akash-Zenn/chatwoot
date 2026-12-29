@@ -1,5 +1,6 @@
 # Opens, resolves, snoozes or marks a conversation pending, as the dashboard's status menu does:
-# opening it as a person takes it over from the AI bot and, for an agent, assigns it to them.
+# opening it as a person takes it over from the AI bot and assigns it to them (an administrator
+# only gets it if nobody owns it).
 class Mcp::Tools::UpdateConversationStatus < Mcp::Tools::BaseTool
   STATUSES = %w[open resolved pending snoozed].freeze
 
@@ -46,7 +47,7 @@ class Mcp::Tools::UpdateConversationStatus < Mcp::Tools::BaseTool
   def take_over(conversation)
     conversation.with_lock do
       conversation.ai_assignee = nil
-      conversation.assignee = user if user.agent?
+      conversation.assignee = user if user.agent? || conversation.assignee_id.blank?
       conversation.save!
     end
   end

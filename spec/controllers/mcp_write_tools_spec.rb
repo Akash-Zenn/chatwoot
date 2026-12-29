@@ -106,6 +106,27 @@ RSpec.describe 'MCP write tools', type: :request do
       expect(conversation.reload).to have_attributes(status: 'open', assignee: agent)
     end
 
+    context 'when the token belongs to an administrator' do
+      let(:agent) { create(:user, account: account, role: :administrator) }
+
+      it 'assigns them a conversation nobody owns' do
+        conversation.update!(status: :pending)
+
+        call_tool('update_conversation_status', { conversation_id: conversation.display_id, status: 'open' })
+
+        expect(conversation.reload).to have_attributes(status: 'open', assignee: agent)
+      end
+
+      it 'keeps the owner of a conversation they reopen' do
+        create(:inbox_member, user: teammate, inbox: inbox)
+        conversation.update!(status: :resolved, assignee: teammate)
+
+        call_tool('update_conversation_status', { conversation_id: conversation.display_id, status: 'open' })
+
+        expect(conversation.reload).to have_attributes(status: 'open', assignee: teammate)
+      end
+    end
+
     it 'snoozes until a time' do
       until_time = 2.days.from_now.change(usec: 0)
 

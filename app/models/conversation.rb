@@ -392,6 +392,8 @@ class Conversation < ApplicationRecord
     # We can't use reload because it will clear the previous changes, which we need for the dispatcher
     obj_from_db = self.class.find(id)
     self[:display_id] = obj_from_db[:display_id]
+    # Already saved by the trigger; left as a change, it would stop the record from being locked.
+    clear_attribute_change(:display_id)
     self[:uuid] = obj_from_db[:uuid]
   end
 

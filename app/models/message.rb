@@ -396,6 +396,7 @@ class Message < ApplicationRecord
     # rails issue with order of active record callbacks being executed https://github.com/rails/rails/issues/20911
     reopen_conversation
     mark_pending_conversation_as_open_for_human_response
+    assign_conversation_to_first_replier
     dispatch_create_events
     send_reply
     execute_message_template_hooks
@@ -487,6 +488,20 @@ class Message < ApplicationRecord
     return if private?
 
     conversation.open!
+  end
+
+  # The first person to reply to the customer owns the conversation, taking it over from the agent
+  # bot if it has it. Later repliers don't change the owner.
+  def assign_conversation_to_first_replier
+    return if private? || content_type == 'voice_call'
+    return unless human_response? && sender.is_a?(User)
+    return if conversation.assignee_id.present?
+
+    conversation.with_lock do
+      next if conversation.assignee_id.present?
+
+      Conversations::AssignmentService.new(conversation: conversation, assignee_id: sender_id).perform
+    end
   end
 
   def captain_pending_conversation?

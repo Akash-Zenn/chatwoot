@@ -330,6 +330,86 @@ RSpec.describe Message do
     end
   end
 
+  describe '#assign_conversation_to_first_replier' do
+    let(:account) { create(:account) }
+    let(:agent_bot) { create(:agent_bot, account: account) }
+    let(:administrator) { create(:user, account: account, role: :administrator) }
+    let(:other_agent) { create(:user, account: account) }
+    let(:conversation) { create(:conversation, account: account, assignee: nil) }
+
+    before { conversation.inbox.update!(enable_auto_assignment: false) }
+
+    def reply(sender, **attributes)
+      create(:message, message_type: :outgoing, account: account, conversation: conversation, sender: sender, **attributes)
+    end
+
+    it 'assigns and opens a conversation the agent bot is handling' do
+      conversation.update!(status: :pending, ai_assignee: agent_bot)
+
+      reply(administrator)
+
+      expect(conversation.reload).to have_attributes(assignee_id: administrator.id, status: 'open', ai_assignee: nil)
+    end
+
+    it 'assigns an open conversation nobody owns' do
+      reply(other_agent)
+
+      expect(conversation.reload).to have_attributes(assignee_id: other_agent.id, status: 'open')
+    end
+
+    it 'keeps the first replier when someone else replies later' do
+      reply(administrator)
+      reply(other_agent)
+
+      expect(conversation.reload.assignee_id).to eq(administrator.id)
+    end
+
+    it 'keeps an owner saved after this message loaded the conversation' do
+      message = build(:message, message_type: :outgoing, account: account, conversation: conversation, sender: other_agent)
+      Conversation.find(conversation.id).update!(assignee: administrator)
+
+      message.save!
+
+      expect(conversation.reload.assignee_id).to eq(administrator.id)
+    end
+
+    it 'leaves the conversation with the agent bot after a private note' do
+      conversation.update!(status: :pending, ai_assignee: agent_bot)
+
+      reply(administrator, private: true)
+
+      expect(conversation.reload).to have_attributes(assignee_id: nil, status: 'pending', ai_assignee: agent_bot)
+    end
+
+    it 'leaves the conversation with the agent bot after its own reply' do
+      conversation.update!(status: :pending, ai_assignee: agent_bot)
+
+      reply(agent_bot)
+
+      expect(conversation.reload).to have_attributes(assignee_id: nil, status: 'pending', ai_assignee: agent_bot)
+    end
+
+    it 'assigns a conversation created together with its first message' do
+      new_conversation = create(:conversation, account: account, inbox: conversation.inbox, assignee: nil)
+
+      create(:message, message_type: :outgoing, account: account, conversation: new_conversation, sender: administrator)
+
+      expect(new_conversation.reload.assignee_id).to eq(administrator.id)
+    end
+
+    it 'does not assign for a logged phone call' do
+      reply(administrator, content_type: 'voice_call')
+
+      expect(conversation.reload.assignee_id).to be_nil
+    end
+
+    it 'does not assign for an automated message' do
+      reply(administrator, content_attributes: { automation_rule_id: 1 })
+
+      expect(conversation.reload.assignee_id).to be_nil
+    end
+  end
+
   describe '#waiting since' do
     let(:conversation) { create(:conversation) }
     let(:agent) { create(:user, account: conversation.account) }
