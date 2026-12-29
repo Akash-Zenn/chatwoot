@@ -47,6 +47,13 @@ describe('ChatListHeader', () => {
     expect(wrapper.find('[icon="i-lucide-chevron-left"]').exists()).toBe(true);
   });
 
+  it('shows the count instead of the status in a fixed scope view', () => {
+    const wrapper = mountHeader({ hasFixedScope: true });
+
+    expect(wrapper.text()).toContain('12');
+    expect(wrapper.text()).not.toContain('CHAT_STATUS_FILTER_ITEMS');
+  });
+
   it('names the contact and hides the filter button when scoped to a contact', () => {
     const wrapper = mountHeader({ hasAppliedFilters: true, contactFilter });
 

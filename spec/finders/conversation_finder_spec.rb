@@ -305,6 +305,28 @@ describe ConversationFinder do
       end
     end
 
+    context 'with waiting' do
+      let(:params) { { assignee_type: 'all', conversation_type: 'waiting' } }
+      let(:agent_bot) { create(:agent_bot, account: account) }
+
+      it 'returns only pending conversations that no teammate has, including the ones the bot has' do
+        with_bot = create(:conversation, account: account, inbox: inbox, status: :pending, ai_assignee: agent_bot)
+        with_nobody = create(:conversation, account: account, inbox: inbox, status: :pending)
+        create(:conversation, account: account, inbox: inbox, status: :pending, assignee: user_1)
+        create(:conversation, account: account, inbox: inbox, status: :open)
+
+        result = conversation_finder.perform
+        expect(result[:conversations]).to contain_exactly(with_bot, with_nobody)
+        expect(result[:count][:all_count]).to eq(2)
+      end
+
+      it 'excludes conversations from inboxes the user has no access to' do
+        create(:conversation, account: account, inbox: restricted_inbox, status: :pending)
+
+        expect(conversation_finder.perform[:conversations]).to be_empty
+      end
+    end
+
     context 'with participating' do
       let(:params) { { status: 'open', assignee_type: 'all', conversation_type: 'participating' } }
 

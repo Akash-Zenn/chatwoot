@@ -30,6 +30,14 @@ export const isOnUnattendedView = ({ route: { name: routeName } }) => {
   return UNATTENDED_ROUTES.includes(routeName);
 };
 
+export const isOnWaitingView = ({ route: { name: routeName } }) => {
+  const WAITING_ROUTES = [
+    'conversation_waiting',
+    'conversation_through_waiting',
+  ];
+  return WAITING_ROUTES.includes(routeName);
+};
+
 export const isOnParticipatingView = ({ route: { name: routeName } }) => {
   const PARTICIPATING_ROUTES = [
     'conversation_participating',

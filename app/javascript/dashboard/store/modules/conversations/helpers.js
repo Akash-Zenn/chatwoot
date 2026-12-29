@@ -65,6 +65,19 @@ export const filterByUnattended = (
     : shouldFilter;
 };
 
+// Pending, and with the AI bot or nobody: no teammate has taken it.
+export const filterByWaiting = (
+  shouldFilter,
+  conversationType,
+  chatStatus,
+  { assignee, assignee_type: assigneeType } = {}
+) => {
+  if (conversationType !== 'waiting') return shouldFilter;
+
+  const hasTeammate = !!assignee && (assigneeType || 'User') === 'User';
+  return chatStatus === 'pending' && !hasTeammate && shouldFilter;
+};
+
 export const applyPageFilters = (conversation, filters) => {
   const { inboxId, status, labels = [], teamId, conversationType } = filters;
   const {
@@ -87,6 +100,12 @@ export const applyPageFilters = (conversation, filters) => {
     conversationType,
     firstReplyOn,
     waitingSince
+  );
+  shouldFilter = filterByWaiting(
+    shouldFilter,
+    conversationType,
+    chatStatus,
+    meta
   );
 
   return shouldFilter;

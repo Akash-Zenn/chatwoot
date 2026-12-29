@@ -119,6 +119,8 @@ class ConversationFinder
       @conversations = @conversations.where(id: participant_conversation_ids)
     when 'unattended'
       @conversations = @conversations.unattended
+    when 'waiting'
+      @conversations = @conversations.waiting_for_teammate
     end
     @conversations
   end
@@ -134,7 +136,8 @@ class ConversationFinder
   end
 
   def filter_by_status
-    return if params[:status] == 'all'
+    # The waiting view is only ever pending conversations.
+    return if params[:status] == 'all' || params[:conversation_type] == 'waiting'
 
     @conversations = @conversations.where(status: params[:status] || DEFAULT_STATUS)
   end

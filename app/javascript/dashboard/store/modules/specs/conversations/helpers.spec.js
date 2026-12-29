@@ -6,6 +6,7 @@ import {
   filterByTeam,
   filterByLabel,
   filterByUnattended,
+  filterByWaiting,
 } from '../../conversations/helpers';
 
 const conversationList = [
@@ -190,5 +191,28 @@ describe('last message sorting', () => {
     expect(
       [...chats].sort((a, b) => sortComparator(a, b, key)).map(c => c.id)
     ).toEqual(expected);
+  });
+});
+
+describe('#filterByWaiting', () => {
+  const bot = { assignee: { id: 1 }, assignee_type: 'AgentBot' };
+  const teammate = { assignee: { id: 1 }, assignee_type: 'User' };
+
+  it('keeps pending conversations with the bot or nobody', () => {
+    expect(filterByWaiting(true, 'waiting', 'pending', bot)).toBe(true);
+    expect(filterByWaiting(true, 'waiting', 'pending', {})).toBe(true);
+  });
+  it('drops conversations a teammate has', () => {
+    expect(filterByWaiting(true, 'waiting', 'pending', teammate)).toBe(false);
+    expect(
+      filterByWaiting(true, 'waiting', 'pending', { assignee: { id: 1 } })
+    ).toBe(false);
+  });
+  it('drops conversations that are no longer pending', () => {
+    expect(filterByWaiting(true, 'waiting', 'open', bot)).toBe(false);
+  });
+  it('leaves other views alone', () => {
+    expect(filterByWaiting(true, 'mention', 'open', teammate)).toBe(true);
+    expect(filterByWaiting(false, '', 'pending', bot)).toBe(false);
   });
 });

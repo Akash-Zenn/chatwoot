@@ -79,8 +79,20 @@ const { buildConversationPath, buildConversationListPath } =
 
 const resolveAttributesModalRef = ref(null);
 
-const activeAssigneeTab = ref(wootConstants.ASSIGNEE_TYPE.ME);
-const activeStatus = ref(wootConstants.STATUS_TYPE.OPEN);
+const selectedAssigneeTab = ref(wootConstants.ASSIGNEE_TYPE.ME);
+const selectedStatus = ref(wootConstants.STATUS_TYPE.OPEN);
+// The waiting view has a fixed scope, so it ignores the picked tab and status but keeps them for the other views.
+const isWaitingView = computed(
+  () => props.conversationType === wootConstants.CONVERSATION_TYPE.WAITING
+);
+const activeAssigneeTab = computed(() =>
+  isWaitingView.value
+    ? wootConstants.ASSIGNEE_TYPE.ALL
+    : selectedAssigneeTab.value
+);
+const activeStatus = computed(() =>
+  isWaitingView.value ? wootConstants.STATUS_TYPE.PENDING : selectedStatus.value
+);
 const sortOptions = useMapGetter('getConversationSortOptions');
 const accountUIFlags = useMapGetter('accounts/getUIFlags');
 const activeSortBy = ref(wootConstants.SORT_BY_TYPE.LAST_ACTIVITY_AT_DESC);
@@ -230,6 +242,8 @@ const conversationCustomAttributes = useFunctionGetter(
 );
 
 const activeAssigneeTabCount = computed(() => {
+  if (isWaitingView.value) return conversationStats.value.allCount || 0;
+
   const count = assigneeTabItems.value.find(
     item => item.key === activeAssigneeTab.value
   ).count;
@@ -299,6 +313,9 @@ const pageTitle = computed(() => {
   }
   if (props.conversationType === wootConstants.CONVERSATION_TYPE.UNATTENDED) {
     return t('CHAT_LIST.UNATTENDED_HEADING');
+  }
+  if (isWaitingView.value) {
+    return t('CHAT_LIST.WAITING_HEADING');
   }
   if (hasActiveFolders.value) {
     return activeFolder.value.name;
@@ -385,7 +402,7 @@ const uniqueInboxes = computed(() => {
 function setFiltersFromUISettings() {
   const { conversations_filter_by: filterBy = {} } = uiSettings.value;
   const { status, order_by: orderBy } = filterBy;
-  activeStatus.value = status || wootConstants.STATUS_TYPE.OPEN;
+  selectedStatus.value = status || wootConstants.STATUS_TYPE.OPEN;
   activeSortBy.value = sortOptions.value.includes(orderBy)
     ? orderBy
     : wootConstants.SORT_BY_TYPE.LAST_ACTIVITY_AT_DESC;
@@ -638,10 +655,12 @@ function loadMoreConversations() {
 }
 
 function updateAssigneeTab(selectedTab) {
+  if (isWaitingView.value) return;
+
   if (activeAssigneeTab.value !== selectedTab) {
     resetBulkActions();
     emitter.emit('clearSearchInput');
-    activeAssigneeTab.value = selectedTab;
+    selectedAssigneeTab.value = selectedTab;
     if (!currentPage.value) {
       fetchConversations();
     } else {
@@ -653,7 +672,7 @@ function updateAssigneeTab(selectedTab) {
 
 function onBasicFilterChange(value, type) {
   if (type === 'status') {
-    activeStatus.value = value;
+    selectedStatus.value = value;
   } else {
     activeSortBy.value = value;
   }
@@ -938,6 +957,7 @@ watch(appliedFilters, () => resetBulkActions());
       :contact-filter="appliedContactFilter"
       :has-applied-filters="hasAppliedFilters"
       :has-active-folders="hasActiveFolders"
+      :has-fixed-scope="isWaitingView"
       :active-status="activeStatus"
       :is-on-expanded-layout="isOnExpandedLayout"
       :conversation-stats="conversationStats"
@@ -971,7 +991,7 @@ watch(appliedFilters, () => resetBulkActions());
     />
 
     <ChatTypeTabs
-      v-if="!hasAppliedFiltersOrActiveFolders"
+      v-if="!hasAppliedFiltersOrActiveFolders && !isWaitingView"
       :items="assigneeTabItems"
       :active-tab="activeAssigneeTab"
       is-compact

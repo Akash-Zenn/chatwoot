@@ -432,6 +432,13 @@ const menuItems = computed(() => {
           to: accountScopedRoute('conversation_unattended'),
         },
         {
+          name: 'Waiting',
+          activeOn: ['conversation_through_waiting'],
+          label: t('SIDEBAR.WAITING_CONVERSATIONS'),
+          icon: 'i-lucide-hourglass',
+          to: accountScopedRoute('conversation_waiting'),
+        },
+        {
           name: 'Mail',
           label: t('SIDEBAR.MAIL_DRAFTS'),
           icon: 'i-lucide-mail',

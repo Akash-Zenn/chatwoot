@@ -55,6 +55,13 @@ const GO_TO_COMMANDS = [
     routeName: 'conversation_unattended',
   },
   {
+    id: 'goto_waiting',
+    title: 'COMMAND_BAR.COMMANDS.GO_TO_WAITING',
+    section: SECTION_GENERAL,
+    icon: 'i-lucide-hourglass',
+    routeName: 'conversation_waiting',
+  },
+  {
     id: 'goto_contacts_dashboard',
     title: 'COMMAND_BAR.COMMANDS.GO_TO_CONTACTS_DASHBOARD',
     section: SECTION_GENERAL,
